@@ -50,11 +50,11 @@ After the first publish, check the package's visibility under the Never-Lucky-Gr
 On the server, create a directory (for example `/opt/discord-bot`) containing:
 
 - `compose.yml`: a copy of [`deploy/compose.yml`](../deploy/compose.yml), with `image:` set to the version to run
-- `.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and optionally `LOG_LEVEL` and `RAID_HELPER_API_KEYS` (see [Configuration](development.md#configuration) and `.env.example`). Leave `BOT_CONFIG_PATH`, `LOOT_DB_PATH` and `RAIDS_DB_PATH` unset. Run `chmod 600 .env`.
+- `.env`: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and optionally `LOG_LEVEL`, `RAID_HELPER_API_KEYS`, `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` (see [Configuration](development.md#configuration) and `.env.example`). Leave `BOT_CONFIG_PATH`, `LOOT_DB_PATH`, `RAIDS_DB_PATH` and `LOGS_DB_PATH` unset. Run `chmod 600 .env`.
 - `config.json`: the server allowlist (see [Configuration](development.md#configuration)). The container runs as uid 1000, which must be able to read it.
-- `data/`: the loot and raids databases, mounted at `/app/data`. Create it with `mkdir data && sudo chown 1000:1000 data`. If the bot cannot write to it, it logs an error and runs with the `/loot`, `/raid`, `/raidsetup` and `/absence` commands disabled.
+- `data/`: the loot, raids and logs databases, mounted at `/app/data`. Create it with `mkdir data && sudo chown 1000:1000 data`. If the bot cannot write to it, it logs an error and runs with the `/loot`, `/raid`, `/raidsetup`, `/absence` and `/logs` commands disabled.
 
-To back up the data, copy `data/loot.sqlite` and `data/raids.sqlite` together with any `-wal` and `-shm` files next to them, ideally while the bot is stopped (`docker compose stop bot`).
+To back up the data, copy `data/loot.sqlite`, `data/raids.sqlite` and `data/logs.sqlite` together with any `-wal` and `-shm` files next to them, ideally while the bot is stopped (`docker compose stop bot`).
 
 Then, from that directory:
 
@@ -82,6 +82,25 @@ Raid sign-ups are on in a server once the bot has its Raid-Helper API key:
    The key is what turns raid sign-ups on for that server: `/raid`, `/raidsetup` and `/absence` then show up for Officers. Anyone with the key can create and change the server's Raid-Helper events, so keep it out of `config.json` and out of chat. If it leaks, run `/apikey` again to replace it. The bot warns at startup about a key for a server that is not in the allowlist.
 
 Officers then set the raids up in Discord with `/raidsetup`; see [Setting up raids](faq.md#setting-up-raids) in the FAQ. If Raid-Helper cannot be reached or rejects the API key, the bot logs an error once and tries again every 10 minutes.
+
+## Setting up Warcraft Logs
+
+`/logs` reads raid reports through the Warcraft Logs API, which needs an API client:
+
+1. Sign in at [warcraftlogs.com](https://www.warcraftlogs.com), open **Profile → API Clients → Create Client**, give it a name and any redirect URL (it is not used), and leave **Public Client** unticked.
+2. Add its ID and secret to `.env` and restart the bot:
+
+   ```bash
+   WCL_CLIENT_ID=...
+   WCL_CLIENT_SECRET=...
+   ```
+
+   Keep the secret out of `config.json` and out of chat; if it leaks, delete the client and create a new one.
+
+3. In `config.json`, give the server a `logsRoleIds` list with the Officer and Dev role IDs (see [Configuration](development.md#configuration)).
+4. In the server, under **Server Settings → Integrations →** the bot **→ Commands → /logs**, allow both roles. `/logs` is hidden from members without **Administrator** until a role is allowed there.
+
+The bot only reads public and unlisted reports. It keeps reports for 28 days after the raid and deletes older ones every 6 hours. If the WoW Forever reports live on a different Warcraft Logs site, set `WCL_API_URL` to that site's `/api/v2/client` address.
 
 ## WUD setup
 

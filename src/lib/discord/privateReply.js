@@ -1,6 +1,6 @@
 import { MessageFlags } from 'discord.js';
 
-// Loot replies may list members; never ping them.
+// Private replies may list members; never ping them.
 export const NO_MENTIONS = { parse: [] };
 
 // Sends a private (ephemeral) message for a command and returns a handle to it:

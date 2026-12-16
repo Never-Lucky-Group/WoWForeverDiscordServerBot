@@ -1,5 +1,5 @@
 import { createOfficerCommand } from '../../lib/command.js';
-import { sendPrivate } from '../../loot/discord/privateReply.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import {
   AUTOCOMPLETE_LIMIT,
   dateChoices,

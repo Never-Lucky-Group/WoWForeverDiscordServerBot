@@ -4,7 +4,7 @@ import loot, {
   STORE_UNAVAILABLE_MESSAGE,
 } from '../src/commands/loot/loot.js';
 import { NO_PERMISSION_MESSAGE } from '../src/handlers/commandInteraction.js';
-import { PAGE_SIZE, paginate } from '../src/loot/discord/pager.js';
+import { PAGE_SIZE, paginate } from '../src/lib/discord/pager.js';
 import { splitIntoSessions } from '../src/loot/sessions.js';
 import { GUILD_A, USER_ID, fakeMember } from './helpers/fakes.js';
 import { fixtureAwards, memoryStore } from './helpers/loot.js';
@@ -185,7 +185,7 @@ describe('/loot queries', () => {
 
   it('sends the full result as CSV on request', async () => {
     const { collectors } = await run('character', { name: 'Thrall' });
-    const button = fakeComponent(`loot-page:csv:${INTERACTION_ID}`);
+    const button = fakeComponent(`page:csv:${INTERACTION_ID}`);
     await Promise.all(collectors[0].listeners('collect').map((listener) => listener(button)));
     const [{ files }] = button.reply.mock.calls[0];
     const csv = files[0].attachment.toString('utf8');
@@ -231,7 +231,7 @@ describe('paging', () => {
       ['Download CSV', undefined],
     ]);
 
-    const next = fakeComponent(`loot-page:next:${INTERACTION_ID}`);
+    const next = fakeComponent(`page:next:${INTERACTION_ID}`);
     await Promise.all(collectors[0].listeners('collect').map((listener) => listener(next)));
     expect(next.update.mock.calls[0][0].content).toContain('-# Page 2 of 2');
   });

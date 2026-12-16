@@ -2,7 +2,7 @@ import { NO_PERMISSION_MESSAGE } from '../../handlers/commandInteraction.js';
 import { createOfficerCommand } from '../../lib/command.js';
 import { hasLootRole, isOfficer } from '../../lib/membership.js';
 import { truncate } from '../../lib/text.js';
-import { sendPrivate } from '../../loot/discord/privateReply.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import { importExport } from '../../loot/handlers/importExport.js';
 import { deleteImport, listImports } from '../../loot/handlers/manageImports.js';
 import {

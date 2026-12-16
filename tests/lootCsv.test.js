@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoTime, toCsv } from '../src/loot/csv.js';
+import { isoTime, toCsv } from '../src/lib/csv.js';
 
 describe('toCsv', () => {
   const columns = [

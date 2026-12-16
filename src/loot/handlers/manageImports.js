@@ -1,8 +1,8 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType } from 'discord.js';
 import { logger } from '../../lib/logger.js';
-import { isoTime, toCsv } from '../csv.js';
-import { sendPaged } from '../discord/pager.js';
-import { sendPrivate } from '../discord/privateReply.js';
+import { isoTime, toCsv } from '../../lib/csv.js';
+import { sendPaged } from '../../lib/discord/pager.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import { discordTime } from '../format.js';
 
 export const DELETE_CONFIRM_TIMEOUT_MS = 60_000;

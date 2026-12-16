@@ -9,7 +9,7 @@ import {
 import { logger } from '../../lib/logger.js';
 import { truncate } from '../../lib/text.js';
 import { addDaysToDate, localDate, localTimeToSeconds } from '../../lib/time.js';
-import { deferPrivate, sendPrivate } from '../../loot/discord/privateReply.js';
+import { deferPrivate, sendPrivate } from '../../lib/discord/privateReply.js';
 import { RaidHelperError } from '../apiClient.js';
 import { formatDate, parseDateInput, parseTimeInput, todayIn } from '../dates.js';
 import { raidersOf, sortRaiders } from '../missing.js';

@@ -3,7 +3,7 @@ import { NO_PERMISSION_MESSAGE } from '../../handlers/commandInteraction.js';
 import { logger } from '../../lib/logger.js';
 import { isOfficer } from '../../lib/membership.js';
 import { addDaysToDate } from '../../lib/time.js';
-import { sendPrivate } from '../../loot/discord/privateReply.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import { formatDateRange, parseDateInput, todayIn } from '../dates.js';
 import { DATE_HELP } from './raid.js';
 
