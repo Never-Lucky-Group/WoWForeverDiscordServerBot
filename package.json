@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --env-file-if-exists=.env --watch src/index.js | pino-pretty",
     "deploy-commands": "node --env-file-if-exists=.env src/deploy-commands.js",
+    "logs:discover": "node --env-file-if-exists=.env src/logs/discover.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

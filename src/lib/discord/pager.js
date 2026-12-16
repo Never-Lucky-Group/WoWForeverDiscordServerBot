@@ -6,7 +6,7 @@ import {
   ComponentType,
   MessageFlags,
 } from 'discord.js';
-import { logger } from '../../lib/logger.js';
+import { logger } from '../logger.js';
 import { sendPrivate } from './privateReply.js';
 
 // How long the page and download buttons keep working.
@@ -44,9 +44,9 @@ export async function sendPaged(interaction, { header, lines, emptyText, csv }) 
 
   const pages = paginate(lines);
   const ids = {
-    previous: `loot-page:previous:${interaction.id}`,
-    next: `loot-page:next:${interaction.id}`,
-    csv: `loot-page:csv:${interaction.id}`,
+    previous: `page:previous:${interaction.id}`,
+    next: `page:next:${interaction.id}`,
+    csv: `page:csv:${interaction.id}`,
   };
   let pageIndex = 0;
 
@@ -99,13 +99,13 @@ export async function sendPaged(interaction, { header, lines, emptyText, csv }) 
       if (button.customId === ids.next) pageIndex = Math.min(pages.length - 1, pageIndex + 1);
       await button.update(render());
     } catch (error) {
-      logger.error({ err: error }, 'Failed to handle a loot page button');
+      logger.error({ err: error }, 'Failed to handle a page button');
     }
   });
 
   collector.on('end', () => {
     reply.edit({ components: [] }).catch((error) => {
-      logger.debug({ err: error }, 'Could not remove expired loot page buttons');
+      logger.debug({ err: error }, 'Could not remove expired page buttons');
     });
   });
 }

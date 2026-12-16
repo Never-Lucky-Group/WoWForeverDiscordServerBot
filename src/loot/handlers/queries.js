@@ -1,6 +1,6 @@
-import { toCsv, isoTime } from '../csv.js';
-import { sendPaged } from '../discord/pager.js';
-import { sendPrivate } from '../discord/privateReply.js';
+import { toCsv, isoTime } from '../../lib/csv.js';
+import { sendPaged } from '../../lib/discord/pager.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import { FilterError, readFilters } from '../filters.js';
 import { awardLines, characterName, sessionSpan } from '../format.js';
 

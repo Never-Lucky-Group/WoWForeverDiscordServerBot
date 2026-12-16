@@ -50,16 +50,21 @@ On startup, the logs should show the bot logging in, `Cached guild members` for 
 
 `.env` holds secrets and runtime settings. See `.env.example`.
 
-| Variable               | Required | Description                                                                                                                                    |
-| ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DISCORD_TOKEN`        | yes      | Bot token                                                                                                                                      |
-| `DISCORD_CLIENT_ID`    | yes      | Application ID                                                                                                                                 |
-| `LOG_LEVEL`            | no       | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace`                                                                                   |
-| `BOT_CONFIG_PATH`      | no       | Path to the allowlist config (default `config.json`)                                                                                           |
-| `LOOT_DB_PATH`         | no       | Loot database file (default `data/loot.sqlite`)                                                                                                |
-| `RAIDS_DB_PATH`        | no       | Raids database file: raid setup, absences and reminders (default `data/raids.sqlite`)                                                          |
-| `RAID_HELPER_API_KEYS` | no       | Each server's Raid-Helper API key, which turns raid sign-ups on there (see [Setting up raid sign-ups](deployment.md#setting-up-raid-sign-ups)) |
-| `BOT_VERSION`          | no       | Release version shown in the bot's description (default `dev`). The Docker image sets it; leave it unset in `.env`                             |
+| Variable               | Required | Description                                                                                                                                      |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DISCORD_TOKEN`        | yes      | Bot token                                                                                                                                        |
+| `DISCORD_CLIENT_ID`    | yes      | Application ID                                                                                                                                   |
+| `LOG_LEVEL`            | no       | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace`                                                                                     |
+| `BOT_CONFIG_PATH`      | no       | Path to the allowlist config (default `config.json`)                                                                                             |
+| `LOOT_DB_PATH`         | no       | Loot database file (default `data/loot.sqlite`)                                                                                                  |
+| `RAIDS_DB_PATH`        | no       | Raids database file: raid setup, absences and reminders (default `data/raids.sqlite`)                                                            |
+| `LOGS_DB_PATH`         | no       | Warcraft Logs database file (default `data/logs.sqlite`)                                                                                         |
+| `WCL_CLIENT_ID`        | no       | Warcraft Logs API client ID; with `WCL_CLIENT_SECRET`, turns `/logs` on (see [Setting up Warcraft Logs](deployment.md#setting-up-warcraft-logs)) |
+| `WCL_CLIENT_SECRET`    | no       | Warcraft Logs API client secret                                                                                                                  |
+| `WCL_API_URL`          | no       | Warcraft Logs GraphQL endpoint (default `https://www.warcraftlogs.com/api/v2/client`, which also serves WoW Forever reports)                     |
+| `WCL_TOKEN_URL`        | no       | Warcraft Logs OAuth token URL (default `https://www.warcraftlogs.com/oauth/token`)                                                               |
+| `RAID_HELPER_API_KEYS` | no       | Each server's Raid-Helper API key, which turns raid sign-ups on there (see [Setting up raid sign-ups](deployment.md#setting-up-raid-sign-ups))   |
+| `BOT_VERSION`          | no       | Release version shown in the bot's description (default `dev`). The Docker image sets it; leave it unset in `.env`                               |
 
 `config.json` is the server allowlist. It is gitignored because this repository is public. See `config.example.json`.
 
@@ -73,7 +78,8 @@ On startup, the logs should show the bot logging in, `Cached guild members` for 
       "joinRoleId": "ROLE_ID",
       "lootRoleId": "ROLE_ID",
       "raids": ["Molten Core", "Onyxia"],
-      "raidReset": { "weekday": "tuesday", "time": "15:00", "timeZone": "UTC" }
+      "raidReset": { "weekday": "tuesday", "time": "15:00", "timeZone": "UTC" },
+      "logsRoleIds": ["OFFICER_ROLE_ID", "DEV_ROLE_ID"]
     }
   ]
 }
@@ -87,6 +93,7 @@ On startup, the logs should show the bot logging in, `Cached guild members` for 
 - The loot and raids data are kept in SQLite databases (Node's built-in `node:sqlite`) at `LOOT_DB_PATH` and `RAIDS_DB_PATH`, per server.
 - `raids` is optional: up to 25 unique raid names (up to 100 characters each) offered when labelling an import. Importing needs at least one. Renaming a raid here does not rename it in loot already imported.
 - `raidReset` is optional: when the weekly raid lockout resets, as a lowercase `weekday`, a 24-hour `time` and an [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). It defaults to Tuesday 15:00 UTC. The `weeks` filter counts back from it, and `from`/`to` dates are read in its time zone.
+- `logsRoleIds` is optional: the roles whose members may use `/logs`, such as the Officer and Dev roles. Any one of them is enough. Leave it out and `/logs` is disabled in that server. It must not include @everyone or the join role.
 - Raid sign-ups are not set up in `config.json` but in Discord with `/raidsetup`; see [Setting up raids](faq.md#setting-up-raids) in the FAQ. A leftover `raidHelper` block stops the bot at startup with a message to remove it.
 
 ### Test bots and production
@@ -102,6 +109,7 @@ Keep the production token on the production server only. Two running copies of t
 | `npm start`               | Run the bot (JSON logs)                                                   |
 | `npm run dev`             | Run with auto-restart on file changes and pretty logs                     |
 | `npm run deploy-commands` | Register slash commands without starting the bot (see below)              |
+| `npm run logs:discover`   | List the spells, buffs and enchants in a Warcraft Logs report (see below) |
 | `npm run lint`            | ESLint                                                                    |
 | `npm run format`          | Format all files with Prettier (`format:check` to verify without writing) |
 | `npm test`                | Run the Vitest suite once (`test:watch` to re-run on changes)             |
@@ -124,6 +132,16 @@ Every time it starts, the bot writes the version it is running as the last line 
 
 Discord allows 400 characters. If the text plus the version line would be longer, the bot logs a warning and leaves the description unchanged; shorten the text in the portal and restart. If the edit fails, the bot logs an error and keeps running, and the next start tries again.
 
+### Consumable and enchant lists
+
+Warcraft Logs reports spells and enchants by ID only, so `/logs` counts the consumables listed in `src/logs/catalog/consumables.js` and names the enchants in `src/logs/catalog/enchants.js`. Both start as Classic-era lists that still need checking against real WoW Forever reports. To see what a report holds:
+
+```bash
+npm run logs:discover -- https://forever.warcraftlogs.com/reports/<code>
+```
+
+It needs `WCL_CLIENT_ID` and `WCL_CLIENT_SECRET` in `.env` and prints every buff players had at boss pulls, every spell they cast and every enchant ID on their gear, with `*` marking those already in the lists. Add missing consumables by spell ID and fix or add enchant names, then re-import affected reports with `/logs import` (consumable uses are only stored for spells on the list at import time).
+
 ## Commands in DMs
 
 Commands in DMs with the bot are disabled for now. Discord cannot apply server permissions in DMs, so it showed the commands to every user there. The code for them is kept (see `createOfficerCommand` in `src/lib/command.js`): with it re-enabled, a DM command runs for the allowlisted server where the user may use it, and if there are several, the bot asks which server to use.
@@ -145,8 +163,9 @@ src/
   commands/<category>/*.js  slash commands, loaded automatically
   events/*.js               event listeners, loaded automatically
   handlers/                 command dispatcher, DM handler, server allowlist, join role
-  lib/                      shared helpers (logger, membership checks, command builders, command registration, bot description, /help pages, time zones, SQLite)
+  lib/                      shared helpers (logger, membership checks, command builders, command registration, bot description, /help pages, time zones, SQLite, CSV, private replies and paged results)
   loaders/                  dynamic loaders for commands/ and events/
+  logs/                     Warcraft Logs reports: API client, importer, database, consumable and enchant lists, /logs handlers
   loot/                     Gargul loot tracking: export parser, database, queries and /loot handlers
   raids/                    Raid-Helper sign-ups: API client, database, setup rules, background loop, member DMs, /raid, /raidsetup and /absence handlers
 tests/                      Vitest tests

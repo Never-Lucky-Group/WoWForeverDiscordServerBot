@@ -1,6 +1,6 @@
 import { createMemberCommand } from '../../lib/command.js';
 import { isOfficer } from '../../lib/membership.js';
-import { sendPrivate } from '../../loot/discord/privateReply.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import { AUTOCOMPLETE_LIMIT, dateChoices, choiceName } from '../../raids/autocomplete.js';
 import { canUseAbsences, raidsContext } from '../../raids/commandContext.js';
 import { formatDateRange, parseDateInput, todayIn } from '../../raids/dates.js';

@@ -23,7 +23,7 @@ import { logger } from '../../lib/logger.js';
 import { isOfficer } from '../../lib/membership.js';
 import { respond } from '../../lib/respond.js';
 import { truncate } from '../../lib/text.js';
-import { NO_MENTIONS, sendPrivate } from '../../loot/discord/privateReply.js';
+import { NO_MENTIONS, sendPrivate } from '../../lib/discord/privateReply.js';
 import { DEFAULT_RAID_RESET } from '../../loot/raidWeeks.js';
 import { raidsContext } from '../commandContext.js';
 import { parseTimeInput } from '../dates.js';

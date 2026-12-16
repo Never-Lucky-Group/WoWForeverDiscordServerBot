@@ -7,7 +7,7 @@ import {
   StringSelectMenuOptionBuilder,
 } from 'discord.js';
 import { logger } from '../../lib/logger.js';
-import { deferPrivate, sendPrivate } from '../discord/privateReply.js';
+import { deferPrivate, sendPrivate } from '../../lib/discord/privateReply.js';
 import { discrepancyLine, joinWithinLimit, sessionSpan } from '../format.js';
 import { GargulExportError, parseGargulExport } from '../gargulExport.js';
 import { MAX_SESSIONS, planImport } from '../importPlan.js';

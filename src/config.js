@@ -12,6 +12,17 @@ const snowflake = z.string().regex(/^\d{17,20}$/, 'Expected a Discord ID (17-20 
 // Treats `KEY=` (empty value in .env) the same as an unset variable so defaults apply.
 const optionalEnv = (schema) => z.preprocess((value) => (value === '' ? undefined : value), schema);
 
+const warcraftLogsEnvShape = {
+  // A Warcraft Logs API client (warcraftlogs.com → Profile → API Clients). Both turn /logs on.
+  WCL_CLIENT_ID: optionalEnv(z.string().trim().min(1).optional()),
+  WCL_CLIENT_SECRET: optionalEnv(z.string().trim().min(1).optional()),
+  // The Warcraft Logs GraphQL endpoint and OAuth token URL. The main site's API also serves WoW
+  // Forever reports; forever.warcraftlogs.com has no API of its own (checked December 2026).
+  WCL_API_URL: optionalEnv(z.url().default('https://www.warcraftlogs.com/api/v2/client')),
+  WCL_TOKEN_URL: optionalEnv(z.url().default('https://www.warcraftlogs.com/oauth/token')),
+};
+const warcraftLogsEnvSchema = z.object(warcraftLogsEnvShape);
+
 const envSchema = z.object({
   DISCORD_TOKEN: z.string().min(1, 'DISCORD_TOKEN is required'),
   DISCORD_CLIENT_ID: snowflake,
@@ -21,6 +32,8 @@ const envSchema = z.object({
   BOT_CONFIG_PATH: optionalEnv(z.string().default('config.json')),
   LOOT_DB_PATH: optionalEnv(z.string().default('data/loot.sqlite')),
   RAIDS_DB_PATH: optionalEnv(z.string().default('data/raids.sqlite')),
+  LOGS_DB_PATH: optionalEnv(z.string().default('data/logs.sqlite')),
+  ...warcraftLogsEnvShape,
   // JSON object of guild ID → that server's Raid-Helper API key (from Raid-Helper's /apikey). A
   // server with a key has the raid sign-up features, set up with /raidsetup.
   RAID_HELPER_API_KEYS: optionalEnv(
@@ -45,9 +58,10 @@ const envSchema = z.object({
   BOT_VERSION: optionalEnv(z.string().trim().min(1).default('dev')),
 });
 
-// Returns { token, clientId, logLevel, configPath, lootDbPath, raidsDbPath, raidHelperApiKeys,
-// version }.
-// raidHelperApiKeys is a Map of guild ID → Raid-Helper API key.
+// Returns { token, clientId, logLevel, configPath, lootDbPath, raidsDbPath, logsDbPath,
+// raidHelperApiKeys, warcraftLogs, version }.
+// raidHelperApiKeys is a Map of guild ID → Raid-Helper API key. warcraftLogs is
+// { clientId, clientSecret, apiUrl, tokenUrl }, or null when no Warcraft Logs client is set.
 export function loadEnv(source = process.env) {
   const result = envSchema.safeParse(source);
   if (!result.success) {
@@ -60,9 +74,33 @@ export function loadEnv(source = process.env) {
     configPath: result.data.BOT_CONFIG_PATH,
     lootDbPath: result.data.LOOT_DB_PATH,
     raidsDbPath: result.data.RAIDS_DB_PATH,
+    logsDbPath: result.data.LOGS_DB_PATH,
     raidHelperApiKeys: new Map(Object.entries(result.data.RAID_HELPER_API_KEYS)),
+    warcraftLogs: readWarcraftLogs(result.data),
     version: result.data.BOT_VERSION,
   };
+}
+
+// Reads only the Warcraft Logs variables, for scripts that need no Discord token. Returns
+// { clientId, clientSecret, apiUrl, tokenUrl }, or null when no Warcraft Logs client is set.
+export function loadWarcraftLogsEnv(source = process.env) {
+  const result = warcraftLogsEnvSchema.safeParse(source);
+  if (!result.success) {
+    throw new ConfigError(`Invalid environment variables:\n${z.prettifyError(result.error)}`);
+  }
+  return readWarcraftLogs(result.data);
+}
+
+function readWarcraftLogs(data) {
+  const { WCL_CLIENT_ID: clientId, WCL_CLIENT_SECRET: clientSecret } = data;
+  if (Boolean(clientId) !== Boolean(clientSecret)) {
+    throw new ConfigError(
+      'Invalid environment variables:\nSet both WCL_CLIENT_ID and WCL_CLIENT_SECRET, or neither',
+    );
+  }
+  return clientId
+    ? { clientId, clientSecret, apiUrl: data.WCL_API_URL, tokenUrl: data.WCL_TOKEN_URL }
+    : null;
 }
 
 export const WEEKDAYS = [
@@ -114,6 +152,13 @@ const guildConfigSchema = z
     raids: raidsSchema.optional(),
     // Optional: defaults to DEFAULT_RAID_RESET in loot/raidWeeks.js.
     raidReset: raidResetSchema.optional(),
+    // Optional: members with any of these roles may use /logs (e.g. the Officer and Dev roles).
+    // Without it, /logs is disabled in this guild.
+    logsRoleIds: z
+      .array(snowflake)
+      .min(1)
+      .refine((ids) => new Set(ids).size === ids.length, { message: 'Role IDs must be unique' })
+      .optional(),
     // No longer used: raid sign-ups are set up with /raidsetup. Accepted here only so an old
     // config gets the clear error below rather than "unrecognized key".
     raidHelper: z.unknown().optional(),
@@ -146,6 +191,15 @@ const guildConfigSchema = z
   .refine((guild) => guild.lootRoleId === undefined || guild.lootRoleId !== guild.joinRoleId, {
     message: 'lootRoleId must not be the join role',
     path: ['lootRoleId'],
+  })
+  // Either would let every member use /logs.
+  .refine((guild) => !guild.logsRoleIds?.includes(guild.id), {
+    message: 'logsRoleIds includes the @everyone role (same as the guild ID)',
+    path: ['logsRoleIds'],
+  })
+  .refine((guild) => !guild.joinRoleId || !guild.logsRoleIds?.includes(guild.joinRoleId), {
+    message: 'logsRoleIds must not include the join role',
+    path: ['logsRoleIds'],
   });
 
 const botConfigFileSchema = z
@@ -163,7 +217,7 @@ const botConfigFileSchema = z
   );
 
 // Returns { guilds }: a Map of guild ID → { name?, id, officerRoleId, joinRoleId?, lootRoleId?,
-// raids?, raidReset? } for every allowlisted guild.
+// raids?, raidReset?, logsRoleIds? } for every allowlisted guild.
 export function parseBotConfig(raw) {
   const result = botConfigFileSchema.safeParse(raw);
   if (!result.success) {

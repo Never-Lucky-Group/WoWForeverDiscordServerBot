@@ -3,7 +3,7 @@ import { logger } from '../../lib/logger.js';
 import { transaction } from '../../lib/sqlite.js';
 import { truncate } from '../../lib/text.js';
 import { isTimeZone } from '../../lib/time.js';
-import { deferPrivate, sendPrivate } from '../../loot/discord/privateReply.js';
+import { deferPrivate, sendPrivate } from '../../lib/discord/privateReply.js';
 import { formatDate, parseTimeInput, todayIn } from '../dates.js';
 import { rosterRoleIds } from '../schedule.js';
 import { titleProblem } from '../titles.js';

@@ -224,3 +224,35 @@ No. Items given to the disenchanter are stored but never counted for a character
 ### How do I get the full results?
 
 Long results have **Previous** and **Next** buttons, and **Download CSV** sends the whole result as a file. The buttons stop working after 10 minutes; run the command again.
+
+## Raid logs
+
+<!-- commands: logs -->
+
+### Who can use /logs?
+
+Members with one of the roles set for it in the bot's config, such as Officers and Devs.
+
+### How do I import a raid log?
+
+Upload the raid night to [Warcraft Logs](https://www.warcraftlogs.com) as usual, as a public or unlisted report. Then run `/logs import report:<link>` with the report's link or code. The bot shows the bosses, pulls and players it found; press **Import** to store it. Nothing is stored if you cancel or wait more than 5 minutes.
+
+### Can I import the same report again?
+
+Yes. Importing a report again replaces the stored copy with the latest data from Warcraft Logs, for example after a live log finished uploading. `/logs reports list` shows the stored reports, and `/logs reports delete` removes one.
+
+### How long are reports kept?
+
+28 days from the raid. Older reports are deleted automatically, and older raids cannot be imported.
+
+### What can I ask about a report?
+
+- `/logs consumables`: every player with the consumables they used and the buffs they had at boss pulls.
+- `/logs consumables player:<name>`: each consumable one player used, and at how many pulls they had its buff.
+- `/logs enchants player:<name>`: a player's enchants, how many enchantable slots are enchanted and which are missing.
+
+Add `report`, `boss` or `pull` to narrow it down. Without `report`, the most recent raid is used. All of them autocomplete.
+
+### How are consumables counted?
+
+Uses are counted from the casts in the log. For a boss or pull, uses from 30 seconds before the pull to its end count, so pre-pull potions are included. Buffs such as flasks, elixirs, food, and weapon oils or stones are checked at the start of each boss pull. Only consumables on the bot's list are counted; ask a Dev to add one that is missing.

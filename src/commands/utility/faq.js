@@ -2,7 +2,7 @@ import { MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 import { contentsMessage, DMS_CLOSED_NOTICE, visibleSections } from '../../faq/menu.js';
 import { createMemberCommand } from '../../lib/command.js';
 import { respond } from '../../lib/respond.js';
-import { deferPrivate } from '../../loot/discord/privateReply.js';
+import { deferPrivate } from '../../lib/discord/privateReply.js';
 
 export default {
   data: createMemberCommand('faq', 'Get answers to common questions about the bot by DM.'),

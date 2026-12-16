@@ -81,6 +81,7 @@ describe('/help without a command', () => {
     expect(embed.description.split('\n')).toEqual([
       '`/faq` — Get answers to common questions about the bot by DM.',
       '`/help` — List the commands you can use and how to use them.',
+      '`/logs` — Import Warcraft Logs reports and look up consumables and enchants.',
       '`/loot` — Import Gargul loot exports and look up who got what.',
       '`/ping` — Check that the bot is online and responding.',
     ]);
@@ -116,6 +117,7 @@ describe('/help in a server with a Raid-Helper API key', () => {
       '`/absence` — Tell the officers when you will miss raids.',
       '`/faq` — Get answers to common questions about the bot by DM.',
       '`/help` — List the commands you can use and how to use them.',
+      '`/logs` — Import Warcraft Logs reports and look up consumables and enchants.',
       '`/loot` — Import Gargul loot exports and look up who got what.',
       '`/ping` — Check that the bot is online and responding.',
       '`/raid` — Post Raid-Helper sign-up sheets and see who is missing.',
@@ -248,6 +250,13 @@ describe('/help autocomplete', () => {
     expect(choices.map((choice) => choice.value)).toEqual([
       'faq',
       'help',
+      'logs',
+      'logs import',
+      'logs reports',
+      'logs reports list',
+      'logs reports delete',
+      'logs consumables',
+      'logs enchants',
       'loot',
       'loot import',
       'loot imports',
@@ -260,7 +269,9 @@ describe('/help autocomplete', () => {
       'loot leaderboard',
       'ping',
     ]);
-    expect(choices[2].name).toBe('/loot — Import Gargul loot exports and look up who got what.');
+    expect(choices.find((choice) => choice.value === 'loot').name).toBe(
+      '/loot — Import Gargul loot exports and look up who got what.',
+    );
   });
 
   it('filters by the typed text', async () => {

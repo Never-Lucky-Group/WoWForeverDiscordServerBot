@@ -2,7 +2,13 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadBotConfig, loadEnv, parseBotConfig } from '../src/config.js';
+import {
+  ConfigError,
+  loadBotConfig,
+  loadEnv,
+  loadWarcraftLogsEnv,
+  parseBotConfig,
+} from '../src/config.js';
 import { GUILD_A, GUILD_B } from './helpers/fakes.js';
 
 const validEnv = { DISCORD_TOKEN: 'token', DISCORD_CLIENT_ID: '123456789012345678' };
@@ -16,7 +22,9 @@ describe('loadEnv', () => {
       configPath: 'config.json',
       lootDbPath: 'data/loot.sqlite',
       raidsDbPath: 'data/raids.sqlite',
+      logsDbPath: 'data/logs.sqlite',
       raidHelperApiKeys: new Map(),
+      warcraftLogs: null,
       version: 'dev',
     });
   });
@@ -62,6 +70,31 @@ describe('loadEnv', () => {
     expect(env.lootDbPath).toBe('data/loot.sqlite');
   });
 
+  it('reads the Warcraft Logs API client, with default URLs', () => {
+    const env = loadEnv({ ...validEnv, WCL_CLIENT_ID: ' id ', WCL_CLIENT_SECRET: 'secret' });
+    expect(env.warcraftLogs).toEqual({
+      clientId: 'id',
+      clientSecret: 'secret',
+      apiUrl: 'https://www.warcraftlogs.com/api/v2/client',
+      tokenUrl: 'https://www.warcraftlogs.com/oauth/token',
+    });
+    const custom = loadEnv({
+      ...validEnv,
+      WCL_CLIENT_ID: 'id',
+      WCL_CLIENT_SECRET: 'secret',
+      WCL_API_URL: 'https://classic.warcraftlogs.com/api/v2/client',
+    });
+    expect(custom.warcraftLogs.apiUrl).toBe('https://classic.warcraftlogs.com/api/v2/client');
+  });
+
+  it('needs both the Warcraft Logs client ID and secret', () => {
+    expect(() => loadEnv({ ...validEnv, WCL_CLIENT_ID: 'id' })).toThrow(/both WCL_CLIENT_ID/);
+    expect(() => loadEnv({ ...validEnv, WCL_CLIENT_SECRET: 'secret' })).toThrow(ConfigError);
+    expect(() =>
+      loadEnv({ ...validEnv, WCL_CLIENT_ID: 'id', WCL_CLIENT_SECRET: 's', WCL_API_URL: 'nope' }),
+    ).toThrow(ConfigError);
+  });
+
   it('reads the release version, defaulting to dev when the image passed none', () => {
     expect(loadEnv({ ...validEnv, BOT_VERSION: '0.4.0' }).version).toBe('0.4.0');
     expect(loadEnv({ ...validEnv, BOT_VERSION: '' }).version).toBe('dev');
@@ -80,6 +113,25 @@ describe('loadEnv', () => {
     ['unknown log level', { ...validEnv, LOG_LEVEL: 'verbose' }],
   ])('rejects %s', (_label, source) => {
     expect(() => loadEnv(source)).toThrow(ConfigError);
+  });
+});
+
+describe('loadWarcraftLogsEnv', () => {
+  it('reads the Warcraft Logs client without the Discord variables', () => {
+    expect(loadWarcraftLogsEnv({ WCL_CLIENT_ID: 'id', WCL_CLIENT_SECRET: 'secret' })).toEqual({
+      clientId: 'id',
+      clientSecret: 'secret',
+      apiUrl: 'https://www.warcraftlogs.com/api/v2/client',
+      tokenUrl: 'https://www.warcraftlogs.com/oauth/token',
+    });
+  });
+
+  it('returns null when no client is set', () => {
+    expect(loadWarcraftLogsEnv({})).toBeNull();
+  });
+
+  it('rejects an ID without a secret', () => {
+    expect(() => loadWarcraftLogsEnv({ WCL_CLIENT_ID: 'id' })).toThrow(ConfigError);
   });
 });
 
@@ -168,6 +220,29 @@ describe('parseBotConfig', () => {
       ['an unknown weekday', { raidReset: { ...raidReset, weekday: 'tues' } }, ConfigError],
       ['a 12-hour time', { raidReset: { ...raidReset, time: '3:00 PM' } }, /24-hour/],
       ['an unknown time zone', { raidReset: { ...raidReset, timeZone: 'Mars/Base' } }, /IANA/],
+    ])('rejects %s', (_label, extra, expected) => {
+      expect(() => parseBotConfig({ guilds: [{ ...GUILD_A, ...extra }] })).toThrow(expected);
+    });
+  });
+
+  describe('logs settings', () => {
+    const devRoleId = '500000000000000012';
+
+    it('accepts a list of roles that may use /logs', () => {
+      const guild = { ...GUILD_A, logsRoleIds: [GUILD_A.officerRoleId, devRoleId] };
+      expect(parseBotConfig({ guilds: [guild] }).guilds.get(GUILD_A.id)).toEqual(guild);
+    });
+
+    it.each([
+      ['an empty list', { logsRoleIds: [] }, ConfigError],
+      ['duplicate roles', { logsRoleIds: [devRoleId, devRoleId] }, /unique/],
+      ['the @everyone role', { logsRoleIds: [GUILD_A.id] }, /@everyone/],
+      [
+        'the join role',
+        { logsRoleIds: [devRoleId], joinRoleId: devRoleId },
+        /must not include the join role/,
+      ],
+      ['an invalid ID', { logsRoleIds: ['Dev'] }, ConfigError],
     ])('rejects %s', (_label, extra, expected) => {
       expect(() => parseBotConfig({ guilds: [{ ...GUILD_A, ...extra }] })).toThrow(expected);
     });

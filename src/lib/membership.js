@@ -21,3 +21,9 @@ export function isOfficer(member, guildConfig) {
 export function hasLootRole(member, guildConfig) {
   return Boolean(guildConfig.lootRoleId) && member.roles.cache.has(guildConfig.lootRoleId);
 }
+
+// Whether the member holds one of the roles that may use /logs. False when the guild has no
+// logsRoleIds configured.
+export function hasLogsRole(member, guildConfig) {
+  return (guildConfig.logsRoleIds ?? []).some((roleId) => member.roles.cache.has(roleId));
+}

@@ -1,6 +1,6 @@
 import { WEEKDAYS } from '../../config.js';
 import { createOfficerCommand } from '../../lib/command.js';
-import { sendPrivate } from '../../loot/discord/privateReply.js';
+import { sendPrivate } from '../../lib/discord/privateReply.js';
 import { AUTOCOMPLETE_LIMIT, choiceName } from '../../raids/autocomplete.js';
 import { canUseRaidCommands, raidsContext } from '../../raids/commandContext.js';
 import { RAID_CHANNEL_TYPES, openPanel } from '../../raids/handlers/panel.js';

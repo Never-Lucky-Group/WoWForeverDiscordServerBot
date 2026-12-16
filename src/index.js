@@ -6,6 +6,10 @@ import { logger } from './lib/logger.js';
 import { registerCommandsOnStartup } from './lib/registerCommands.js';
 import { loadCommands } from './loaders/commands.js';
 import { loadEvents } from './loaders/events.js';
+import { openLogsDatabase } from './logs/database.js';
+import { LogsRetention } from './logs/retention.js';
+import { LogsStore } from './logs/store.js';
+import { WarcraftLogsClient } from './logs/wclClient.js';
 import { openLootDatabase } from './loot/database.js';
 import { LootStore } from './loot/store.js';
 import { RaidHelperClient } from './raids/apiClient.js';
@@ -25,6 +29,7 @@ async function main() {
   client.faq = await loadFaq();
   client.lootStore = openLootStore(env.lootDbPath);
   client.raids = setUpRaids(client, env);
+  client.logs = setUpLogs(env);
   const eventCount = await loadEvents(client);
   logger.info(
     {
@@ -88,6 +93,29 @@ function setUpRaids(client, env) {
   return { store, api, apiKeys, scheduler };
 }
 
+// Opens the logs database and sets up the Warcraft Logs client for /logs. /logs is off (both are
+// null) without a Warcraft Logs API client; a database that cannot be opened disables only /logs.
+function setUpLogs(env) {
+  if (!env.warcraftLogs) {
+    logger.info('No Warcraft Logs API client is set (WCL_CLIENT_ID); /logs is off');
+    return { store: null, api: null, retention: null };
+  }
+  let store;
+  try {
+    store = new LogsStore(openLogsDatabase(env.logsDbPath));
+    logger.info({ dbPath: env.logsDbPath }, 'Opened the logs database');
+  } catch (error) {
+    logger.error(
+      { err: error, dbPath: env.logsDbPath },
+      'Could not open the logs database; /logs is off',
+    );
+    return { store: null, api: null, retention: null };
+  }
+  const retention = new LogsRetention({ store });
+  retention.start();
+  return { store, api: new WarcraftLogsClient(env.warcraftLogs), retention };
+}
+
 // How long shutdown waits for a run of the Raid-Helper loop to finish. Docker kills the container
 // 10 seconds after asking it to stop.
 const SHUTDOWN_WAIT_MS = 5_000;
@@ -117,8 +145,10 @@ async function stopBot(client) {
   } catch (error) {
     logger.error({ err: error }, 'Failed to disconnect from Discord');
   }
+  client.logs?.retention?.stop();
   closeDatabase(client.lootStore, 'loot');
   closeDatabase(client.raids?.store, 'raids');
+  closeDatabase(client.logs?.store, 'logs');
 }
 
 function closeDatabase(store, label) {
